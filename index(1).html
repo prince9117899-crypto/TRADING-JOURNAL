@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#12243a">
+<title>Trading Journal | Personal Dashboard</title>
+<style>
+:root{--navy:#12243a;--blue:#245b82;--bg:#f3f6fa;--card:#fff;--text:#172536;--muted:#657487;--line:#dce4ec;--green:#16834a;--red:#c0392b;--amber:#a76600}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+header{background:linear-gradient(120deg,#102238,#245b82);color:#fff;padding:22px max(18px,calc((100% - 1180px)/2))}
+header h1{margin:0;font-size:25px}header p{margin:5px 0 0;color:#d9e6f1}
+.wrap{max-width:1180px;margin:18px auto;padding:0 16px}.topbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:14px}
+nav{display:flex;gap:7px;flex-wrap:wrap}.tab,button{border:0;border-radius:9px;padding:10px 13px;font-weight:650;cursor:pointer}
+.tab{background:#e5edf5;color:#24435e}.tab.active{background:var(--navy);color:#fff}
+button.primary{background:var(--blue);color:#fff}button.secondary{background:#e8eef4;color:#223b52}button.danger{background:#fae9e7;color:#a32e24}button:disabled{opacity:.5;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.card,.panel{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:15px;box-shadow:0 2px 8px #16324a08}
+.metric .k{color:var(--muted);font-size:12px}.metric .v{font-size:24px;font-weight:750;margin-top:4px}.metric .hint{font-size:11px;color:var(--muted)}
+.panel{margin-top:13px}.panel h2{font-size:17px;margin:0 0 12px;color:var(--navy)}.section{margin:14px 0 8px;padding:8px 10px;background:#eaf1f6;border-left:4px solid var(--blue);border-radius:5px;font-weight:750;color:var(--navy)}
+.formgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.field label{display:block;font-size:12px;font-weight:700;color:#42556a;margin-bottom:4px}.field input,.field select,.field textarea{width:100%;border:1px solid #cbd6e0;border-radius:8px;padding:9px;background:#fff;color:var(--text);font:inherit}.field textarea{min-height:62px;resize:vertical}
+.checkgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.check{display:flex;align-items:flex-start;gap:7px;padding:7px;border:1px solid var(--line);border-radius:8px;font-size:12px}.check input{margin-top:2px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.muted{color:var(--muted);font-size:12px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:780px}th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:12px;white-space:nowrap}th{background:#edf3f8;color:#2b465f;position:sticky;top:0}td button{padding:5px 8px;font-size:11px}
+.badge{display:inline-block;padding:3px 7px;border-radius:20px;font-size:11px;font-weight:700}.win{background:#e6f5ec;color:#137a43}.loss{background:#fdecea;color:#b12f25}.be{background:#edf1f5;color:#526273}
+.hidden{display:none!important}.note{padding:10px 12px;border-radius:9px;background:#fff6e5;color:#77500a;font-size:12px;margin-top:12px}.empty{padding:24px;text-align:center;color:var(--muted)}
+footer{max-width:1180px;margin:20px auto;padding:0 16px 24px;color:var(--muted);font-size:11px}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.checkgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.formgrid,.checkgrid{grid-template-columns:1fr}.metric .v{font-size:20px}.wrap{padding:0 10px}}
+@media print{header,.topbar,.actions,footer{display:none!important}body{background:#fff}.wrap{margin:0;max-width:none}.panel,.card{box-shadow:none;break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><h1>Trading Journal</h1><p>Plan the trade. Control risk. Review the result.</p></header>
+<main class="wrap">
+<div class="topbar"><nav>
+<button class="tab active" data-tab="dashboard">Dashboard</button>
+<button class="tab" data-tab="form">Add Trade</button>
+<button class="tab" data-tab="history">Trade History</button>
+<button class="tab" data-tab="review">Daily Review</button>
+</nav><div class="actions" style="margin:0">
+<button class="secondary" id="exportJson">Backup JSON</button><button class="secondary" id="exportCsv">Export CSV</button>
+<label class="tab" style="cursor:pointer">Import JSON<input id="importJson" type="file" accept=".json,application/json" hidden></label>
+</div></div>
+
+<section id="dashboard" class="view">
+<div class="grid">
+<div class="card metric"><div class="k">Total Trades</div><div class="v" id="mTrades">0</div><div class="hint">Saved on this browser</div></div>
+<div class="card metric"><div class="k">Win Rate</div><div class="v" id="mWin">0%</div><div class="hint">Wins ÷ closed trades</div></div>
+<div class="card metric"><div class="k">Net P/L</div><div class="v" id="mPnl">$0.00</div><div class="hint">Based on entered results</div></div>
+<div class="card metric"><div class="k">Average Risk</div><div class="v" id="mRisk">0.00%</div><div class="hint">Planned risk percentage</div></div>
+</div>
+<div class="panel"><h2>Recent Trades</h2><div id="recent"></div></div>
+<div class="note"><b>Privacy:</b> Your journal is stored in this browser on this device using local storage. It is not uploaded to GitHub. Export a JSON backup regularly. Clearing browser data can erase saved trades.</div>
+</section>
+
+<section id="form" class="view hidden">
+<div class="panel"><h2 id="formTitle">Add a Trade</h2><form id="tradeForm">
+<input type="hidden" id="editId">
+<div class="section">1. Basic Details</div>
+<div class="formgrid">
+<div class="field"><label>Date *</label><input id="date" type="date" required></div>
+<div class="field"><label>Trade number</label><input id="tradeNo" type="text" placeholder="e.g. 01"></div>
+<div class="field"><label>Pair / Symbol</label><input id="pair" value="XAUUSD"></div>
+<div class="field"><label>Direction</label><select id="direction"><option>BUY</option><option>SELL</option></select></div>
+<div class="field"><label>Session</label><select id="session"><option>London</option><option>New York</option><option>Asia</option><option>Other</option></select></div>
+<div class="field"><label>Timeframe</label><select id="timeframe"><option>M1</option><option selected>M5</option><option>M15</option><option>M30</option><option>H1</option><option>H4</option><option>D1</option></select></div>
+<div class="field"><label>Market condition</label><select id="market"><option>Trending</option><option>Sideways</option><option>Volatile</option><option>News-driven</option></select></div>
+<div class="field"><label>Setup grade</label><select id="grade"><option>A+</option><option>A</option><option>B</option><option>C</option></select></div>
+<div class="field"><label>Entry time</label><input id="entryTime" type="time"></div>
+</div>
+<div class="section">2. Pre-Trade Checklist</div>
+<div class="checkgrid" id="checklist"></div>
+<div class="section">3. Entry & Risk Details</div>
+<div class="formgrid">
+<div class="field"><label>Account equity ($)</label><input id="equity" type="number" min="0" step="0.01"></div>
+<div class="field"><label>Risk (%) — max 0.5</label><input id="riskPct" type="number" min="0" max="0.5" step="0.01" value="0.5"></div>
+<div class="field"><label>Risk amount ($) — auto</label><input id="riskAmount" readonly></div>
+<div class="field"><label>Entry price</label><input id="entry" type="number" step="any"></div>
+<div class="field"><label>Stop loss</label><input id="sl" type="number" step="any"></div>
+<div class="field"><label>Target price</label><input id="target" type="number" step="any"></div>
+<div class="field"><label>Actual fill price</label><input id="fill" type="number" step="any"></div>
+<div class="field"><label>Lot size</label><input id="lot" type="number" min="0" step="any"></div>
+<div class="field"><label>Spread / Slippage / Fees ($)</label><input id="costs" type="number" step="any"></div>
+<div class="field"><label>Planned Risk : Reward — auto</label><input id="rr" readonly></div>
+</div>
+<div class="section">4. Setup / Entry Reasons</div>
+<div class="checkgrid" id="entryReasons"></div>
+<div class="field" style="margin-top:8px"><label>Entry explanation</label><textarea id="entryNotes"></textarea></div>
+<div class="section">5. Exit & Trade Management</div>
+<div class="formgrid">
+<div class="field"><label>Exit date</label><input id="exitDate" type="date"></div>
+<div class="field"><label>Exit time</label><input id="exitTime" type="time"></div>
+<div class="field"><label>Exit price</label><input id="exit" type="number" step="any"></div>
+<div class="field"><label>Profit / Loss ($)</label><input id="pnl" type="number" step="any"></div>
+<div class="field"><label>Profit / Loss (%)</label><input id="pnlPct" type="number" step="any"></div>
+<div class="field"><label>Result</label><select id="result"><option>Open</option><option>Win</option><option>Loss</option><option>Breakeven</option></select></div>
+<div class="field"><label>Partial profit booked</label><select id="partial"><option>None</option><option>25%</option><option>50%</option><option>Other</option></select></div>
+<div class="field"><label>SL moved / trailing?</label><select id="trailing"><option>No</option><option>Yes</option></select></div>
+<div class="field"><label>Holding time</label><input id="holding" placeholder="e.g. 18 minutes"></div>
+</div>
+<div class="checkgrid" id="exitReasons" style="margin-top:8px"></div>
+<div class="section">6. Psychology & Review</div>
+<div class="formgrid">
+<div class="field"><label>Emotional state</label><select id="mood"><option>Calm</option><option>Fear</option><option>Greed</option><option>Angry</option><option>Confused</option><option>FOMO</option><option>Impatient</option><option>Overconfident</option><option>Revenge urge</option></select></div>
+<div class="field"><label>Followed plan?</label><select id="followed"><option>Yes</option><option>No</option></select></div>
+<div class="field"><label>Repeated past mistake?</label><select id="repeat"><option>No</option><option>Yes</option></select></div>
+<div class="field"><label>Rule broken?</label><select id="ruleBroken"><option>No</option><option>Yes</option></select></div>
+<div class="field"><label>Trade quality</label><select id="quality"><option>Good</option><option>Average</option><option>Poor</option></select></div>
+<div class="field"><label>Revenge / FOMO present?</label><select id="revenge"><option>No</option><option>Yes</option></select></div>
+</div>
+<div class="formgrid" style="margin-top:8px">
+<div class="field"><label>What went well?</label><textarea id="wentWell"></textarea></div>
+<div class="field"><label>What went wrong?</label><textarea id="wentWrong"></textarea></div>
+<div class="field"><label>Lesson / next improvement</label><textarea id="lesson"></textarea></div>
+<div class="field"><label>Before-entry screenshot filename / reference</label><input id="beforeShot"></div>
+<div class="field"><label>After-exit screenshot filename / reference</label><input id="afterShot"></div>
+</div>
+<div class="actions"><button class="primary" type="submit">Save Trade</button><button class="secondary" type="button" id="resetForm">Clear Form</button></div>
+<p class="muted">Risk control: 0.5% is the maximum planned risk per trade. Actual loss may differ because of spread, slippage, gaps and fees.</p>
+</form></div>
+</section>
+
+<section id="history" class="view hidden"><div class="panel"><h2>Trade History</h2><div class="formgrid" style="margin-bottom:10px">
+<div class="field"><label>Search symbol / notes</label><input id="searchTrades" placeholder="XAUUSD, breakout..."></div>
+<div class="field"><label>Filter result</label><select id="filterResult"><option>All</option><option>Open</option><option>Win</option><option>Loss</option><option>Breakeven</option></select></div>
+<div class="field"><label>Filter date</label><input id="filterDate" type="date"></div>
+</div><div id="historyTable"></div></div></section>
+
+<section id="review" class="view hidden"><div class="panel"><h2>Daily Performance Review</h2>
+<div class="formgrid">
+<div class="field"><label>Select date</label><input type="date" id="reviewDate"></div>
+<div class="field"><label>Daily loss limit ($)</label><input type="number" id="dailyLimit" min="0" step="0.01"></div>
+<div class="field"><label>Maximum trades planned</label><input type="number" id="maxTrades" min="0" step="1"></div>
+</div><div class="grid" style="margin-top:12px">
+<div class="card metric"><div class="k">Trades</div><div class="v" id="dTrades">0</div></div>
+<div class="card metric"><div class="k">Wins / Losses</div><div class="v" id="dWL">0 / 0</div></div>
+<div class="card metric"><div class="k">Net P/L</div><div class="v" id="dPnl">$0.00</div></div>
+<div class="card metric"><div class="k">Win Rate</div><div class="v" id="dWin">0%</div></div>
+</div><div class="note" id="dailyAlert">Select a date to review your trading day.</div>
+<div class="formgrid" style="margin-top:12px">
+<div class="field"><label>Best decision today</label><textarea id="bestDecision"></textarea></div>
+<div class="field"><label>Biggest mistake</label><textarea id="bigMistake"></textarea></div>
+<div class="field"><label>Tomorrow's one improvement</label><textarea id="tomorrow"></textarea></div>
+</div><div class="actions"><button class="primary" id="saveReview">Save Daily Review</button></div>
+<div id="savedReview" class="muted"></div>
+</div></section>
+</main>
+<footer>Personal trading journal. Not a broker, signal service or financial advice tool. Back up your data regularly.</footer>
+<script>
+const KEY='personalTradingJournal_v1', REVIEWKEY='personalTradingJournalReviews_v1';
+const $=id=>document.getElementById(id);
+let trades=read(KEY,[]), reviews=read(REVIEWKEY,{});
+function read(k,f){try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}}
+function write(){localStorage.setItem(KEY,JSON.stringify(trades));render()}
+const checklistItems=['Higher timeframe trend checked','Support / resistance marked','Liquidity sweep checked','Breakout / breakdown confirmed','Volume / momentum checked','Confirmation candle present','News risk checked','Stop loss & target set','Risk is 0.5% or less','Planned R:R acceptable','Mind calm / focused','No FOMO or revenge trade'];
+const entryItems=['Breakout','Breakdown','Liquidity sweep','Breakout failure','Trap / false break','Support / resistance','Moving average','Indicator signal','News / sentiment','Other'];
+const exitItems=['Target hit','Stop loss hit','Resistance / support reached','Liquidity sweep','Trap / false break','Breakout failure','News impact','Manual / early exit','Other'];
+function buildChecks(id,items){$(id).innerHTML=items.map((x,i)=>`<label class="check"><input type="checkbox" value="${esc(x)}"> ${esc(x)}</label>`).join('')}
+buildChecks('checklist',checklistItems);buildChecks('entryReasons',entryItems);buildChecks('exitReasons',exitItems);
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function val(id){return $(id).value}
+function set(id,v){$(id).value=v??''}
+function checked(id){return [...$(id).querySelectorAll('input:checked')].map(x=>x.value)}
+function setChecks(id,arr=[]){[...$(id).querySelectorAll('input')].forEach(x=>x.checked=arr.includes(x.value))}
+function money(n){return (Number(n)||0).toLocaleString(undefined,{style:'currency',currency:'USD'})}
+function num(n){return Number(n)||0}
+function calc(){
+ const eq=num(val('equity')),risk=Math.min(.5,Math.max(0,num(val('riskPct'))));
+ $('riskPct').value=risk;
+ $('riskAmount').value=eq?(eq*risk/100).toFixed(2):'';
+ const e=num(val('entry')),s=num(val('sl')),t=num(val('target'));
+ $('rr').value=(e&&s&&t&&Math.abs(e-s)>0)?(Math.abs(t-e)/Math.abs(e-s)).toFixed(2)+' : 1':'';
+}
+['equity','riskPct','entry','sl','target'].forEach(id=>$(id).addEventListener('input',calc));
+function formData(){return {
+ id:val('editId')||String(Date.now()),date:val('date'),tradeNo:val('tradeNo'),pair:val('pair'),direction:val('direction'),session:val('session'),timeframe:val('timeframe'),market:val('market'),grade:val('grade'),entryTime:val('entryTime'),
+ checklist:checked('checklist'),equity:val('equity'),riskPct:val('riskPct'),riskAmount:val('riskAmount'),entry:val('entry'),sl:val('sl'),target:val('target'),fill:val('fill'),lot:val('lot'),costs:val('costs'),rr:val('rr'),entryReasons:checked('entryReasons'),entryNotes:val('entryNotes'),
+ exitDate:val('exitDate'),exitTime:val('exitTime'),exit:val('exit'),pnl:val('pnl'),pnlPct:val('pnlPct'),result:val('result'),partial:val('partial'),trailing:val('trailing'),holding:val('holding'),exitReasons:checked('exitReasons'),
+ mood:val('mood'),followed:val('followed'),repeat:val('repeat'),ruleBroken:val('ruleBroken'),quality:val('quality'),revenge:val('revenge'),wentWell:val('wentWell'),wentWrong:val('wentWrong'),lesson:val('lesson'),beforeShot:val('beforeShot'),afterShot:val('afterShot')
+}}
+function clearForm(){ $('tradeForm').reset();set('editId','');set('date',today());set('pair','XAUUSD');set('riskPct','0.5');setChecks('checklist',[]);setChecks('entryReasons',[]);setChecks('exitReasons',[]);$('formTitle').textContent='Add a Trade';calc()}
+function today(){return new Date().toLocaleDateString('en-CA')}
+$('date').value=today();$('reviewDate').value=today();
+$('tradeForm').addEventListener('submit',e=>{e.preventDefault();const d=formData();if(Number(d.riskPct)>.5){alert('Risk cannot exceed 0.5%.');return}const idx=trades.findIndex(x=>x.id===d.id);if(idx>=0)trades[idx]=d;else trades.unshift(d);write();clearForm();showTab('history');});
+$('resetForm').onclick=clearForm;
+function editTrade(id){const d=trades.find(x=>x.id===id);if(!d)return;showTab('form');$('formTitle').textContent='Edit Trade';Object.keys(d).forEach(k=>{if(['checklist','entryReasons','exitReasons'].includes(k))setChecks(k,d[k]);else if($(k))set(k,d[k])});calc()}
+function deleteTrade(id){if(confirm('Delete this trade permanently from this browser?')){trades=trades.filter(x=>x.id!==id);write()}}
+function row(d){return `<tr><td>${esc(d.date)}</td><td>${esc(d.pair)}</td><td>${esc(d.direction)}</td><td>${esc(d.session)}</td><td>${esc(d.entry)}</td><td>${esc(d.exit)}</td><td>${money(d.pnl)}</td><td><span class="badge ${d.result==='Win'?'win':d.result==='Loss'?'loss':'be'}">${esc(d.result)}</span></td><td>${esc(d.riskPct)}%</td><td><button class="secondary" onclick="editTrade('${d.id}')">Edit</button> <button class="danger" onclick="deleteTrade('${d.id}')">Delete</button></td></tr>`}
+function render(){
+ const closed=trades.filter(t=>['Win','Loss','Breakeven'].includes(t.result)),wins=closed.filter(t=>t.result==='Win').length,net=trades.reduce((a,t)=>a+num(t.pnl),0),avg=trades.length?trades.reduce((a,t)=>a+num(t.riskPct),0)/trades.length:0;
+ $('mTrades').textContent=trades.length;$('mWin').textContent=(closed.length?wins/closed.length*100:0).toFixed(1)+'%';$('mPnl').textContent=money(net);$('mPnl').style.color=net>=0?'var(--green)':'var(--red)';$('mRisk').textContent=avg.toFixed(2)+'%';
+ $('recent').innerHTML=trades.length?`<div class="tablewrap"><table><thead><tr><th>Date</th><th>Pair</th><th>Side</th><th>Entry</th><th>Exit</th><th>P/L</th><th>Result</th></tr></thead><tbody>${trades.slice(0,8).map(t=>`<tr><td>${esc(t.date)}</td><td>${esc(t.pair)}</td><td>${esc(t.direction)}</td><td>${esc(t.entry)}</td><td>${esc(t.exit)}</td><td>${money(t.pnl)}</td><td>${esc(t.result)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No trades saved yet. Open Add Trade to record your first trade.</div>';
+ const q=val('searchTrades')?.toLowerCase()||'',f=val('filterResult')||'All',dt=val('filterDate')||'';
+ const list=trades.filter(t=>(f==='All'||t.result===f)&&(!dt||t.date===dt)&&(!q||JSON.stringify(t).toLowerCase().includes(q)));
+ $('historyTable').innerHTML=list.length?`<div class="tablewrap"><table><thead><tr><th>Date</th><th>Pair</th><th>Side</th><th>Session</th><th>Entry</th><th>Exit</th><th>P/L</th><th>Result</th><th>Risk</th><th>Actions</th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>`:'<div class="empty">No matching trades.</div>';
+ dailyRender();
+}
+['searchTrades','filterResult','filterDate'].forEach(id=>$(id).addEventListener('input',render));
+function showTab(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('hidden',x.id!==id));document.querySelectorAll('.tab[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));if(id==='review')dailyRender()}
+document.querySelectorAll('.tab[data-tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+function dailyRender(){
+ const date=val('reviewDate')||today(),a=trades.filter(t=>t.date===date),closed=a.filter(t=>['Win','Loss','Breakeven'].includes(t.result)),w=closed.filter(t=>t.result==='Win').length,l=closed.filter(t=>t.result==='Loss').length,net=a.reduce((s,t)=>s+num(t.pnl),0);
+ $('dTrades').textContent=a.length;$('dWL').textContent=w+' / '+l;$('dPnl').textContent=money(net);$('dPnl').style.color=net>=0?'var(--green)':'var(--red)';$('dWin').textContent=(closed.length?w/closed.length*100:0).toFixed(1)+'%';
+ const limit=num(val('dailyLimit')),max=num(val('maxTrades'));let msg=[];
+ if(limit&&net<=-limit)msg.push('Daily loss limit reached — stop trading for this day.');
+ if(max&&a.length>=max)msg.push('Planned maximum trade count reached.');
+ if(a.some(t=>t.revenge==='Yes'||t.ruleBroken==='Yes'))msg.push('Review rule violations / revenge or FOMO flags.');
+ $('dailyAlert').textContent=msg.length?msg.join(' '):'No daily stop triggered by the values entered. Keep following your plan.';
+ const r=reviews[date]||{};set('bestDecision',r.bestDecision);set('bigMistake',r.bigMistake);set('tomorrow',r.tomorrow);$('savedReview').textContent=r.saved?'Review saved for '+date:'';
+}
+$('reviewDate').onchange=dailyRender;$('dailyLimit').oninput=dailyRender;$('maxTrades').oninput=dailyRender;
+$('saveReview').onclick=()=>{const date=val('reviewDate')||today();reviews[date]={bestDecision:val('bestDecision'),bigMistake:val('bigMistake'),tomorrow:val('tomorrow'),saved:true};localStorage.setItem(REVIEWKEY,JSON.stringify(reviews));$('savedReview').textContent='Review saved for '+date};
+$('exportJson').onclick=()=>download('trading-journal-backup.json',JSON.stringify({trades,reviews,exportedAt:new Date().toISOString()},null,2),'application/json');
+function csvEscape(v){return '"'+String(v??'').replace(/"/g,'""')+'"'}
+$('exportCsv').onclick=()=>{const cols=['date','tradeNo','pair','direction','session','timeframe','market','grade','entryTime','equity','riskPct','riskAmount','entry','sl','target','fill','lot','costs','rr','exitDate','exitTime','exit','pnl','pnlPct','result','partial','trailing','holding','mood','followed','repeat','ruleBroken','quality','revenge','entryNotes','wentWell','wentWrong','lesson'];const lines=[cols.join(','),...trades.map(t=>cols.map(k=>csvEscape(Array.isArray(t[k])?t[k].join('; '):t[k])).join(','))];download('trading-journal-trades.csv',lines.join('\n'),'text/csv')};
+function download(name,data,type){const a=document.createElement('a'),url=URL.createObjectURL(new Blob([data],{type}));a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
+$('importJson').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const d=JSON.parse(await file.text());if(!Array.isArray(d.trades))throw Error('Invalid backup file');if(confirm('Import and replace current local journal data?')){trades=d.trades;reviews=d.reviews||{};localStorage.setItem(KEY,JSON.stringify(trades));localStorage.setItem(REVIEWKEY,JSON.stringify(reviews));render();alert('Backup imported.')}}catch(err){alert('Could not import: '+err.message)}e.target.value=''};
+function renderInitial(){clearForm();render()}
+renderInitial();
+</script>
+</body></html>
